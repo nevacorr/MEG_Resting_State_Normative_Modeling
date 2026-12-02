@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import os
 import shutil
-from helper_functions_MEG import recreate_folder, create_dummy_design_matrix, create_design_matrix
+from helper_functions_MEG import recreate_folder, create_dummy_design_matrix, create_design_matrix, plot_data_with_spline
 from pcn_estimate_myedit_loo import estimate
 # from pcntoolkit.normative import estimate
 
@@ -12,7 +12,9 @@ from pcn_estimate_myedit_loo import estimate
 Perform leave-one-out cross validation on the normative training set
 """
 
-def evaluate_normative_model_loo(rs_covariates, rs_features, band, roi_ids, data_dir, spline_order, spline_knots):
+def evaluate_normative_model_loo(rs_covariates, rs_features, band, roi_ids, data_dir, spline_order, spline_knots, split):
+
+    rs_covariates['gender'] = rs_covariates['gender'].replace(2, 0)
 
     loo = LeaveOneOut()
 
@@ -30,7 +32,7 @@ def evaluate_normative_model_loo(rs_covariates, rs_features, band, roi_ids, data
 
         # Leave-one-out loop
         for fold, (train_idx, val_idx) in enumerate(loo.split(rs_covariates), start=1):
-            print(f'    LOO {fold}/{len(rs_covariates)}')
+            print(f'    LOO {fold}/{len(rs_covariates)}  Split= {split}')
 
             # Split covariates and response
             X_train = rs_covariates.iloc[train_idx].copy()
@@ -44,8 +46,8 @@ def evaluate_normative_model_loo(rs_covariates, rs_features, band, roi_ids, data
             agemax = rs_covariates['agedays'].max()
 
             # Drop agegrp as covariate
-            X_train = X_train.drop(columns=['agegrp'])
-            X_val = X_val.drop(columns=['agegrp'])
+            X_train = X_train.drop(columns=['agegrp', 'gender'])  # drop gender
+            X_val = X_val.drop(columns=['agegrp', 'gender'])
 
             # Create ROI directory
             roidirname = os.path.join(data_dir, roi, f'LOOCV_{fold}')
@@ -76,7 +78,12 @@ def evaluate_normative_model_loo(rs_covariates, rs_features, band, roi_ids, data
             # Fit on train set and predict held-out subject
             yhat_te, s2_te, nm, Z_te, metrics_te = (
                 estimate(cov_file_tr, resp_tr_filepath, testresp=resp_te_filepath, testcov=cov_file_te, alg='blr',
-                         optimizer='powell', savemodel=False, saveoutput=False, standardize=False))
+                         optimizer='powell', savemodel=True, saveoutput=False, standardize=False))
+
+            # dummy_cov_file_path_female, dummy_cov_file_path_male = create_dummy_design_matrix(agemin, agemax, cov_file_tr, spline_order, spline_knots, os.path.join(roidirname, roi))
+            #
+            # plot_data_with_spline('Training Data', 'meg', cov_file_tr, resp_tr_filepath, dummy_cov_file_path_female,
+            #                       dummy_cov_file_path_male, os.path.join(data_dir, roi, f'{roidirname}/{roi}/Models'), roi, 1, '~/neva/PycharmProjects/MEG Resting State Normative Modeling')
 
             # Store held-out prediction
             y_true_all.append(float(y_val.iloc[0, 0]))
@@ -103,5 +110,6 @@ def evaluate_normative_model_loo(rs_covariates, rs_features, band, roi_ids, data
         z_std = np.std(z_all)
 
         blr_metrics.loc[len(blr_metrics)] = [roi, EV, RMSE, Rho, z_mean, z_std]
+        blr_metrics.to_csv(f'/home/toddr/neva/PycharmProjects/MEG Resting State Normative Modeling/Performance_LOO_{band}.csv')
 
     return blr_metrics

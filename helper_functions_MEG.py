@@ -73,14 +73,22 @@ def create_design_matrix(datatype, agemin, agemax, spline_order, spline_knots, r
         # create output dir
         os.makedirs(os.path.join(roi_dir, 'blr'), exist_ok=True)
 
+        # # load train & test covariate data matrices
+        # if datatype == 'train':
+        #     X = np.loadtxt(os.path.join(roi_dir, 'cov_tr.txt'))
+        # elif datatype == 'test':
+        #     X = np.atleast_2d(np.loadtxt(os.path.join(roi_dir, 'cov_te.txt')))
+
         # load train & test covariate data matrices
+        tr_cols = np.loadtxt(os.path.join(roi_dir, 'cov_tr.txt'), ndmin=2).shape[1]
         if datatype == 'train':
-            X = np.loadtxt(os.path.join(roi_dir, 'cov_tr.txt'))
+            X = np.loadtxt(os.path.join(roi_dir, 'cov_tr.txt')).reshape(-1, tr_cols)
         elif datatype == 'test':
-            X = np.atleast_2d(np.loadtxt(os.path.join(roi_dir, 'cov_te.txt')))
+            X = np.loadtxt(os.path.join(roi_dir, 'cov_te.txt')).reshape(-1, tr_cols)
 
         # add intercept column
-        X = np.concatenate((X, np.ones((X.shape[0], 1))), axis=1)
+        # X = np.concatenate((X, np.ones((X.shape[0], 1))), axis=1)
+        X = np.column_stack((X, np.ones(X.shape[0])))
 
         if datatype == 'train':
             np.savetxt(os.path.join(roi_dir, 'cov_int_tr.txt'), X)
