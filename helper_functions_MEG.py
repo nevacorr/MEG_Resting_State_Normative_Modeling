@@ -80,11 +80,12 @@ def create_design_matrix(datatype, agemin, agemax, spline_order, spline_knots, r
         #     X = np.atleast_2d(np.loadtxt(os.path.join(roi_dir, 'cov_te.txt')))
 
         # load train & test covariate data matrices
-        tr_cols = np.loadtxt(os.path.join(roi_dir, 'cov_tr.txt'), ndmin=2).shape[1]
         if datatype == 'train':
+            tr_cols = np.loadtxt(os.path.join(roi_dir, 'cov_tr.txt'), ndmin=2).shape[1]
             X = np.loadtxt(os.path.join(roi_dir, 'cov_tr.txt')).reshape(-1, tr_cols)
         elif datatype == 'test':
-            X = np.loadtxt(os.path.join(roi_dir, 'cov_te.txt')).reshape(-1, tr_cols)
+            te_cols = np.loadtxt(os.path.join(roi_dir, 'cov_te.txt'), ndmin=2).shape[1]
+            X = np.loadtxt(os.path.join(roi_dir, 'cov_te.txt')).reshape(-1, te_cols)
 
         # add intercept column
         # X = np.concatenate((X, np.ones((X.shape[0], 1))), axis=1)

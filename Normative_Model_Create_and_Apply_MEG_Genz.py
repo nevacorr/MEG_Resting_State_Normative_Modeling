@@ -5,7 +5,7 @@
 ######
 import os
 import pickle
-from plot_and_compute_zdistributions import plot_and_compute_zcores_by_gender
+from plot_and_compute_zdistributions import plot_and_compute_zcores
 from make_and_apply_normative_model import make_and_apply_normative_model
 from helper_functions_MEG import recreate_folder, copy_old_files_to_backup_folder
 
@@ -17,14 +17,14 @@ spline_order = 1        # order of spline to use for models
 spline_knots = 2        # number of knots in spline to use in models
 ct_data_dir = '/home/toddr/neva/PycharmProjects/TestPCNNatureProtTutBinaryGenderCortthick'
 data_type = 'relative' #options: relative, absolute
-evaluate_model_fit = True
+evaluate_model_fit = False
 working_dir = os.getcwd()
 
-run_make_norm_model = 1
-plot_z_distributions = 0
+run_make_norm_model = 0
+plot_z_distributions = 1
 lobes_only = 0
 subjects_to_exclude = [] #525 and 532 were outliers on in previous processing but are no longer with updated processing
-bands = ['beta', 'gamma']
+bands = ['gamma']
 
 Z2_all_splits = {}    # Create directory for storing subject number bar plots
 
@@ -46,11 +46,11 @@ if run_make_norm_model:
                                          spline_knots, working_dir, ct_data_dir, MEG_resting_state_filename,
                                          subjects_to_exclude, bands, n_splits, data_type, evaluate_model_fit)
 
-    if not run_make_norm_model and not evaluate_model_fit:
+if not run_make_norm_model and not evaluate_model_fit:
 
-        with open(os.path.join(working_dir, f'Zscores_post_covid_test_all_bands_{n_splits}_splits.pkl'), 'rb') as f:
-            Z2_all_splits = pickle.load(f)
+    with open(os.path.join(working_dir, f'Zscores_post_covid_test_all_bands_{n_splits}_splits.pkl'), 'rb') as f:
+        Z2_all_splits = pickle.load(f)
 
 if plot_z_distributions and not evaluate_model_fit:
 
-    plot_and_compute_zcores_by_gender(Z2_all_splits, working_dir, bands)
+    plot_and_compute_zcores(Z2_all_splits, working_dir, bands)

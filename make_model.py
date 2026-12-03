@@ -46,7 +46,7 @@ def make_model(rsd_v1_orig, rsd_v2_orig, struct_var, n_splits, train_set_array, 
                                     f'(Total N=' + str(rsd_v1.shape[0]) + ')', struct_var,'pre-covid_train', os.path.join(working_dir, dirdata))
 
         # separate the brain features (response variables) and predictors (age) in to separate dataframes
-        rs_covariates = rsd_v1[['agegrp', 'agedays', 'gender']]
+        rs_covariates = rsd_v1[['agegrp', 'agedays']]  # remove gender
         rscols = [col for col in rsd_v1.columns if col not in ['subject', 'agegrp', 'agedays', 'gender']]
 
         # loop through all power bands separately
@@ -113,75 +113,75 @@ def make_model(rsd_v1_orig, rsd_v2_orig, struct_var, n_splits, train_set_array, 
                 loo_metrics.to_csv(loo_metrics_file, mode='a', index=False, header=not os.path.isfile(loo_metrics_file))
 
 
-    #
-    #         # Create Design Matrix and add in spline basis and intercept for training and validation data
-    #         create_design_matrix('train', agemin, agemax, spline_order, spline_knots, roi_ids, data_dir)
-    #
-    #         subjects_train = subjects_train.reshape(-1, 1)
-    #
-    #         # Estimate the normative model using a for loop to iterate over brain regions. The estimate function uses a few
-    #         # specific arguments that are worth commenting on:
-    #         # ●alg=‘blr’: specifies we should use BLR. See Table1 for other available algorithms
-    #         # ●optimizer=‘powell’:usePowell’s derivative-free optimization method(faster in this case than L-BFGS)
-    #         # ●savemodel=True: write out the final estimated model to disk
-    #         # ●saveoutput=False: return the outputs directly rather than writing them to disk
-    #         # ●standardize=False: do not standardize the covariates or response variable
-    #
-    #         # Loop through ROIs
-    #
-    #         for roi in roi_ids:
-    #             print(f'Running ROI {roi} Split {split+1} Band {band}')
-    #             roi_dir = os.path.join(data_dir, roi)
-    #             model_dir = os.path.join(data_dir, roi, 'Models')
-    #             os.chdir(roi_dir)
-    #
-    #             # configure the covariates to use. Change *_bspline_* to *_int_*
-    #             cov_file_tr = os.path.join(roi_dir, 'cov_bspline_tr.txt')
-    #
-    #             # load train & test response files
-    #             resp_file_tr = os.path.join(roi_dir, 'resp_tr.txt')
-    #
-    #             # calculate a model based on the training data. If the model is being created. The validation set is
-    #             # simply a copy of the full training set and the purpose of running this function is to creat and save
-    #             # the model, not to evaluate performance.
-    #
-    #             yhat_te, s2_te, nm, Z_te, metrics_te = estimate(cov_file_tr, resp_file_tr, testresp=resp_file_tr,
-    #                                                             testcov=cov_file_tr, alg='blr', optimizer='powell',
-    #                                                             savemodel=True, saveoutput=False, standardize=False)
-    #
-    #             # create dummy design matrices for training set for visualizing model
-    #             dummy_cov_file_path = create_dummy_design_matrix(agemin, agemax, cov_file_tr, spline_order, spline_knots, working_dir)
-    #
-    #             # calculate model slope
-    #             model_slope.loc[band, roi], ymin.loc[band, roi] = calc_model_slope(dummy_cov_file_path, nm)
-    #
-    #             # compute splines and superimpose on data for training set. Show on screen or save to file depending on show_plots value.
-    #             # plot_data_with_spline('Training Data', band, cov_file_tr, resp_file_tr, dummy_cov_file_path,
-    #             #                      model_dir, roi, show_plots, working_dir, dirdata)
-    #
-    #         Z_time2[band] = apply_normative_model_time2(struct_var, show_plots, show_nsubject_plots, spline_order, spline_knots,
-    #                             working_dir,rsd_v2, dirdata, dirpredict, band, split)
-    #
-    #         Z_time2[band]['split'] = split
-    #
-    #         Z2_all_splits_dict[band] = pd.concat([Z2_all_splits_dict[band], Z_time2[band]], ignore_index=True)
-    #
-    #     for band, df in Z2_all_splits_dict.items():
-    #         df.to_csv(os.path.join(working_dir, 'output_data', f'Z2_allsplits_{band}_{n_splits}splits.csv'), index=False)
-    #
-    #     # Save model slopes and ymins to file
-    #     model_slope['split'] = split
-    #     ymin['split'] = split
-    #     slope_file_path = f'{working_dir}/output_data/{n_splits}_splits_allsplits_slopes.csv'
-    #     ymin_file = f'{working_dir}/output_data/{n_splits}_splits_ymin.csv'
-    #     model_slope.to_csv(slope_file_path, mode='a', index=True, header = not os.path.isfile(slope_file_path))
-    #     ymin.to_csv(ymin_file, mode='a', index=True, header = not os.path.isfile(ymin_file))
-    #
-    #     end_time = time.time()
-    #     elapsed = (end_time - start_time)/60.0
-    #     elapsed_all_time = (end_time - all_split_start)/60.0
-    #
-    #     print(f'Elapsed time for split{split+1} is {elapsed:.2f} minutes')
-    #     print(f'Elapsed time for program {n_splits} splits is {elapsed_all_time:.2f} minutes')
-    #
-    # return Z2_all_splits_dict
+
+            # Create Design Matrix and add in spline basis and intercept for training and validation data
+            create_design_matrix('train', agemin, agemax, spline_order, spline_knots, roi_ids, data_dir)
+
+            subjects_train = subjects_train.reshape(-1, 1)
+
+            # Estimate the normative model using a for loop to iterate over brain regions. The estimate function uses a few
+            # specific arguments that are worth commenting on:
+            # ●alg=‘blr’: specifies we should use BLR. See Table1 for other available algorithms
+            # ●optimizer=‘powell’:usePowell’s derivative-free optimization method(faster in this case than L-BFGS)
+            # ●savemodel=True: write out the final estimated model to disk
+            # ●saveoutput=False: return the outputs directly rather than writing them to disk
+            # ●standardize=False: do not standardize the covariates or response variable
+
+            # Loop through ROIs
+
+            for roi in roi_ids:
+                print(f'Running ROI {roi} Split {split+1} Band {band}')
+                roi_dir = os.path.join(data_dir, roi)
+                model_dir = os.path.join(data_dir, roi, 'Models')
+                os.chdir(roi_dir)
+
+                # configure the covariates to use. Change *_bspline_* to *_int_*
+                cov_file_tr = os.path.join(roi_dir, 'cov_bspline_tr.txt')
+
+                # load train & test response files
+                resp_file_tr = os.path.join(roi_dir, 'resp_tr.txt')
+
+                # calculate a model based on the training data. If the model is being created. The validation set is
+                # simply a copy of the full training set and the purpose of running this function is to creat and save
+                # the model, not to evaluate performance.
+
+                yhat_te, s2_te, nm, Z_te, metrics_te = estimate(cov_file_tr, resp_file_tr, testresp=resp_file_tr,
+                                                                testcov=cov_file_tr, alg='blr', optimizer='powell',
+                                                                savemodel=True, saveoutput=False, standardize=False)
+
+                # create dummy design matrices for training set for visualizing model
+                # dummy_cov_file_path = create_dummy_design_matrix(agemin, agemax, cov_file_tr, spline_order, spline_knots, working_dir)
+
+                # calculate model slope
+                # model_slope.loc[band, roi], ymin.loc[band, roi] = calc_model_slope(dummy_cov_file_path, nm)
+
+                # compute splines and superimpose on data for training set. Show on screen or save to file depending on show_plots value.
+                # plot_data_with_spline('Training Data', band, cov_file_tr, resp_file_tr, dummy_cov_file_path,
+                #                      model_dir, roi, show_plots, working_dir, dirdata)
+
+            Z_time2[band] = apply_normative_model_time2(struct_var, show_plots, show_nsubject_plots, spline_order, spline_knots,
+                                working_dir,rsd_v2, dirdata, dirpredict, band, split)
+
+            Z_time2[band]['split'] = split
+
+            Z2_all_splits_dict[band] = pd.concat([Z2_all_splits_dict[band], Z_time2[band]], ignore_index=True)
+
+        for band, df in Z2_all_splits_dict.items():
+            df.to_csv(os.path.join(working_dir, 'output_data', f'Z2_allsplits_{band}_{n_splits}splits.csv'), index=False)
+
+        # Save model slopes and ymins to file
+        model_slope['split'] = split
+        ymin['split'] = split
+        slope_file_path = f'{working_dir}/output_data/{n_splits}_splits_allsplits_slopes.csv'
+        ymin_file = f'{working_dir}/output_data/{n_splits}_splits_ymin.csv'
+        model_slope.to_csv(slope_file_path, mode='a', index=True, header = not os.path.isfile(slope_file_path))
+        ymin.to_csv(ymin_file, mode='a', index=True, header = not os.path.isfile(ymin_file))
+
+        end_time = time.time()
+        elapsed = (end_time - start_time)/60.0
+        elapsed_all_time = (end_time - all_split_start)/60.0
+
+        print(f'Elapsed time for split{split+1} is {elapsed:.2f} minutes')
+        print(f'Elapsed time for program {n_splits} splits is {elapsed_all_time:.2f} minutes')
+
+    return Z2_all_splits_dict

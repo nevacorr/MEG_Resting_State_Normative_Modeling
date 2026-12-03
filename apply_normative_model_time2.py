@@ -32,7 +32,7 @@ def apply_normative_model_time2(struct_var, show_plots, show_nsubject_plots, spl
 
     #make a matrix of response variables, one for each brain region
     rs_covariates = rsd_v2[['agegrp', 'agedays']]
-    rscols = [col for col in rsd_v2.columns if col not in ['subject', 'agegrp', 'agedays']]
+    rscols = [col for col in rsd_v2.columns if col not in ['subject', 'agegrp', 'agedays', 'gender']]
 
     # make directories to store band specific files in
     recreate_folder(os.path.join(working_dir, dirpredict, f'{band}'))
@@ -110,13 +110,13 @@ def apply_normative_model_time2(struct_var, show_plots, show_nsubject_plots, spl
         # make predictions
         yhat_te, s2_te, Z = predict(cov_file_te, respfile=resp_file_te, alg='blr', model_path=model_dir)
 
-        #create dummy design matrices
-        dummy_cov_file_path= create_dummy_design_matrix(agemin, agemax, spline_order, spline_knots, working_dir)
-
-        plot_data_with_spline('Postcovid (Test) Data ', band, cov_file_te, resp_file_te,
-                   dummy_cov_file_path, model_dir, roi, show_plots, working_dir, dirdata)
-
-        plt.show()
+        # #create dummy design matrices
+        # dummy_cov_file_path= create_dummy_design_matrix(agemin, agemax, spline_order, spline_knots, working_dir)
+        #
+        # plot_data_with_spline('Postcovid (Test) Data ', band, cov_file_te, resp_file_te,
+        #            dummy_cov_file_path, model_dir, roi, show_plots, working_dir, dirdata)
+        #
+        # plt.show()
 
         Z_score_test_matrix[roi] = Z
 

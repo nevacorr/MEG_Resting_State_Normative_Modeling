@@ -12,7 +12,7 @@ from pcn_estimate_myedit_loo import estimate
 Perform leave-one-out cross validation on the normative training set
 """
 
-def evaluate_normative_model_loo(rs_covariates, rs_features, band, roi_ids, data_dir, spline_order, spline_knots, split):
+def evaluate_normative_model_loo(rs_covariates, rs_features, band, roi_ids, data_dir, spline_order, spline_knots, splitnum):
 
     rs_covariates['gender'] = rs_covariates['gender'].replace(2, 0)
 
@@ -32,7 +32,7 @@ def evaluate_normative_model_loo(rs_covariates, rs_features, band, roi_ids, data
 
         # Leave-one-out loop
         for fold, (train_idx, val_idx) in enumerate(loo.split(rs_covariates), start=1):
-            print(f'    LOO {fold}/{len(rs_covariates)}  Split= {split}')
+            print(f'    LOO {fold}/{len(rs_covariates)}  Split= {splitnum}')
 
             # Split covariates and response
             X_train = rs_covariates.iloc[train_idx].copy()
