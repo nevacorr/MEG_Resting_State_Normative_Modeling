@@ -109,6 +109,7 @@ def make_model(rsd_v1_orig, rsd_v2_orig, struct_var, n_splits, train_set_array, 
 
             if evaluate_model_fit:
                 print(f"Split {split}")
+                os.chdir(working_dir)
                 loo_metrics = evaluate_normative_model_loo(rs_covariates, rs_features, band, roi_ids, data_dir,
                                                            spline_order, spline_knots, split)
                 loo_metrics['split'] = split

@@ -50,7 +50,7 @@ def evaluate_normative_model_loo(rs_covariates, rs_features, band, roi_ids, data
             # Create ROI directory
             roidirname = os.path.join(data_dir, roi, f'LOOCV_{fold}')
             roi_data_dir = os.path.join(roidirname, roi)
-            recreate_folder(roi_data_dir)
+            os.makedirs(roi_data_dir, exist_ok=True)
 
             # Write response/covariate files
             resp_tr_filepath = os.path.join(roi_data_dir, 'resp_tr.txt')
