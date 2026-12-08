@@ -114,6 +114,8 @@ def make_model(rsd_v1_orig, rsd_v2_orig, struct_var, n_splits, train_set_array, 
                 loo_metrics['split'] = split
                 loo_metrics['band'] = band
                 evaluate_results.append(loo_metrics)
+                # Write results so far to file
+                pd.concat(evaluate_results, ignore_index=True).to_csv(os.path.join(output_dir, 'intermediate_loo_results.csv'), index=False)
 
                 continue
 
