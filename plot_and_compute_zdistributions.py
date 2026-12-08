@@ -128,29 +128,42 @@ def plot_zs_no_kde(Z, roi_ids, reject, pvals_corrected,
 
 def plot_and_compute_zcores(Z_timepoint2, working_dir, bands):
 
+    band='gamma'
+
+    reliable_regions = {'caudalanteriorcingulate-lh', 'entorhinal-lh', 'entorhinal-rh', 'frontalpole-rh',
+                        'inferiortemporal-rh', 'insula-rh', 'lateralorbitofrontal-lh', 'lateralorbitofrontal-rh',
+                        'medialorbitofrontal-lh', 'medialorbitofrontal-rh', 'middletemporal-lh', 'middletemporal-rh',
+                        'parsopercularis-rh', 'parsorbitalis-lh', 'parsorbitalis-rh', 'parstriangularis-rh',
+                        'rostralanteriorcingulate-lh', 'rostralanteriorcingulate-rh', 'rostralmiddlefrontal-lh',
+                        'rostralmiddlefrontal-rh', 'superiortemporal-rh', 'temporalpole-lh', 'temporalpole-rh',
+                        'transversetemporal-rh'}
+
     #get list of all brain regions
     sinfo = ['subject_id_test']
-    roi_ids_orig = [col for col in Z_timepoint2['gamma'].columns if col not in sinfo]
+    roi_ids_orig = [col for col in Z_timepoint2[band].columns if col not in sinfo and col in reliable_regions]
 
     Z_orig = {}
-    for band in bands:
-        Z_orig[band] = Z_timepoint2[band].copy()
-        Z_timepoint2[band].rename(columns={c: c + '_' + band for c in Z_timepoint2[band].columns if c not in ['subject_id_test']}, inplace=True)
+    Z_renamed = {}
+    for bandy in bands:
+        Z_orig[bandy] = Z_timepoint2[bandy].copy()
+        Z_renamed[bandy]  =Z_timepoint2[bandy].rename(columns={c: c + '_' + bandy for c in Z_timepoint2[bandy].columns if c not in sinfo},)
 
     # Extract 'subject_id_test'
-    subject_ids = Z_timepoint2['gamma'][['subject_id_test']]
+    subject_ids = Z_renamed[band][['subject_id_test']]
 
     # Drop 'subject_id_test' from each before concatenation
     band_dfs = [
-        Z_timepoint2[band].drop(columns='subject_id_test')
-        for band in ['gamma']
+        Z_renamed[bandy].drop(columns='subject_id_test')
+        for bandy in bands
     ]
 
     # Concatenate subject_id once + all bands
     Z = pd.concat([subject_ids] + band_dfs, axis=1)
 
+    reliable_regions_band = {region + f'_{bandy}' for region in reliable_regions for bandy in bands}
+
     #get list of all brain regions
-    roi_ids = [col for col in Z.columns if col not in sinfo]
+    roi_ids = [col for col in Z.columns if col not in sinfo and col in reliable_regions_band]
 
     p_values= []
     for region in roi_ids:
@@ -183,12 +196,12 @@ def plot_and_compute_zcores(Z_timepoint2, working_dir, bands):
 
     rlen = len(roi_ids_orig)
 
-    for i, band in enumerate(bands):
+    for i, bandy in enumerate(bands):
 
         reject_band = reject[rlen * i : rlen * (i+1)].copy()
         pvals_corrected_band = pvals_corrected[rlen * i : rlen * (i+1)].copy()
 
-        plot_zs_no_kde(Z_orig[band], roi_ids_orig, reject_band, pvals_corrected_band,
-                         binedges, nokde, working_dir, band)
+        plot_zs_no_kde(Z_orig[bandy], roi_ids_orig, reject_band, pvals_corrected_band,
+                         binedges, nokde, working_dir, bandy)
 
     mystop=1
