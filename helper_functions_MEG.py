@@ -108,45 +108,37 @@ def create_design_matrix(datatype, agemin, agemax, spline_order, spline_knots, r
 #this function creates a dummy design matrix for plotting of spline function
 def create_dummy_design_matrix(agemin, agemax, cov_file, spline_order, spline_knots, path):
     # load predictor variables for region
-    X = np.loadtxt(cov_file)
+    # X = np.loadtxt(cov_file)
 
     # make dummy test data covariate file starting with a column for age
-    dummy_cov = np.linspace(agemin, agemax, num=1000)
+    dummy_cov = np.linspace(agemin, agemax, num=1000).reshape(-1,1)
     ones = np.ones((dummy_cov.shape[0], 1))
 
     # add a column for gender for male and female data
-    dummy_cov_female = np.concatenate((dummy_cov.reshape(-1, 1), ones * 0), axis=1)
-    dummy_cov_male = np.concatenate((dummy_cov.reshape(-1, 1), ones), axis=1)
+    # dummy_cov_female = np.concatenate((dummy_cov.reshape(-1, 1), ones * 0), axis=1)
+    # dummy_cov_male = np.concatenate((dummy_cov.reshape(-1, 1), ones), axis=1)
 
     #add a column for intercept
-    dummy_cov_female = np.concatenate((dummy_cov_female, ones), axis=1)
-    dummy_cov_male = np.concatenate((dummy_cov_male, ones), axis=1)
+    dummy_cov = np.concatenate((dummy_cov, ones), axis=1)
 
     # create spline features and add them to male and female predictor dataframes
     BAll = create_bspline_basis(agemin, agemax, p=spline_order, nknots=spline_knots)
-    Phidummy_f = np.array([BAll(i) for i in dummy_cov_female[:, 0]])
-    Phidummy_m = np.array([BAll(i) for i in dummy_cov_male[:, 0]])
-    dummy_cov_female = np.concatenate((dummy_cov_female, Phidummy_f), axis=1)
-    dummy_cov_male = np.concatenate((dummy_cov_male, Phidummy_m), axis=1)
+    Phidummy = np.array([BAll(i) for i in dummy_cov[:, 0]])
+    dummy_cov = np.concatenate((dummy_cov, Phidummy), axis=1)
 
-    # write these new created predictor variables with spline and response variable to file
-    dummy_cov_file_path_female = os.path.join(path, 'cov_file_dummy_female.txt')
-    np.savetxt(dummy_cov_file_path_female, dummy_cov_female)
-    dummy_cov_file_path_male = os.path.join(path, 'cov_file_dummy_male.txt')
-    np.savetxt(dummy_cov_file_path_male, dummy_cov_male)
-    return dummy_cov_file_path_female, dummy_cov_file_path_male
+    # write new created predictor variables with spline and response variable to file
+    dummy_cov_file_path = os.path.join(path, 'cov_file_dummy.txt')
+    np.savetxt(dummy_cov_file_path, dummy_cov)
+    return dummy_cov_file_path
 
 
-# this function plots data with spline model superimposed, for both male and females
-def plot_data_with_spline(datastr, struct_var, cov_file, resp_file, dummy_cov_file_path_female,
-                              dummy_cov_file_path_male, model_dir, roi, showplots, working_dir):
+# this function plots data with spline model superimposed on data points
+def plot_data_with_spline(datastr, struct_var, cov_file, resp_file, dummy_cov_file_path,
+                               model_dir, roi, showplots, working_dir):
 
-    output_f = predict(dummy_cov_file_path_female, respfile=None, alg='blr', model_path=model_dir)
+    output = predict(dummy_cov_file_path, respfile=None, alg='blr', model_path=model_dir)
 
-    output_m = predict(dummy_cov_file_path_male, respfile=None, alg='blr', model_path=model_dir)
-
-    yhat_predict_dummy_m=output_m[0]
-    yhat_predict_dummy_f=output_f[0]
+    yhat_predict_dummy=output[0]
 
     # load real data predictor variables for region
     X = np.loadtxt(cov_file)
@@ -154,31 +146,22 @@ def plot_data_with_spline(datastr, struct_var, cov_file, resp_file, dummy_cov_fi
     y = np.loadtxt(resp_file)
 
     # create dataframes for plotting with seaborn facetgrid objects
-    dummy_cov_female = np.loadtxt(dummy_cov_file_path_female)
-    dummy_cov_male = np.loadtxt(dummy_cov_file_path_male)
-    df_origdata = pd.DataFrame(data=X[:, 0:2], columns=['Age in Days', 'gender'])
+    dummy_cov = np.loadtxt(dummy_cov_file_path)
+    df_origdata = pd.DataFrame(data=X[:, 0], columns=['Age in Days'])
     df_origdata[struct_var] = y.tolist()
     df_origdata['Age in Days'] = df_origdata['Age in Days'] / 365.25
-    df_estspline = pd.DataFrame(data=dummy_cov_female[:, 0].tolist() + dummy_cov_male[:, 0].tolist(),
-                                columns=['Age in Days'])
+    df_estspline = pd.DataFrame(data=dummy_cov[:, 0], columns=['Age in Days'])
     df_estspline['Age in Days'] = df_estspline['Age in Days'] / 365.25
-    df_estspline['gender'] = [0] * 1000 + [1] * 1000
-    df_estspline['gender'] = df_estspline['gender'].astype('float')
-    tmp = np.array(yhat_predict_dummy_f.tolist() + yhat_predict_dummy_m.tolist(), dtype=float)
+    tmp = np.array(yhat_predict_dummy.tolist(), dtype=float)
     df_estspline[struct_var] = tmp
     df_estspline = df_estspline.drop(index=df_estspline.iloc[999].name).reset_index(drop=True)
-    df_estspline = df_estspline.drop(index=df_estspline.iloc[1998].name)
 
     fig=plt.figure()
-    colors = {1: 'blue', 0: 'crimson'}
-    sns.lineplot(data=df_estspline, x='Age in Days', y=struct_var, hue='gender', palette=colors, legend=False)
-    sns.scatterplot(data=df_origdata, x='Age in Days', y=struct_var, hue='gender', palette=colors)
-    plt.legend(title='')
+    # colors = {1: 'blue', 0: 'crimson'}
+    sns.lineplot(data=df_estspline, x='Age in Days', y=struct_var, legend=False)
+    sns.scatterplot(data=df_origdata, x='Age in Days', y=struct_var)
     ax = plt.gca()
     fig.subplots_adjust(right=0.82)
-    handles, labels = ax.get_legend_handles_labels()
-    labels = ["female", "male"]
-    ax.legend(handles, labels, loc='upper left', bbox_to_anchor=(1, 1))
 
     plt.title(datastr +' ' + struct_var +  ' vs. Age\n' + roi.replace(struct_var+'-', ''))
     plt.xlabel('Age')

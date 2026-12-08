@@ -150,14 +150,14 @@ def make_model(rsd_v1_orig, rsd_v2_orig, struct_var, n_splits, train_set_array, 
                                                                 savemodel=True, saveoutput=False, standardize=False)
 
                 # create dummy design matrices for training set for visualizing model
-                # dummy_cov_file_path = create_dummy_design_matrix(agemin, agemax, cov_file_tr, spline_order, spline_knots, working_dir)
+                dummy_cov_file_path = create_dummy_design_matrix(agemin, agemax, cov_file_tr, spline_order, spline_knots, working_dir)
 
                 # calculate model slope
-                # model_slope.loc[band, roi], ymin.loc[band, roi] = calc_model_slope(dummy_cov_file_path, nm)
+                model_slope.loc[band, roi], ymin.loc[band, roi] = calc_model_slope(dummy_cov_file_path, nm)
 
                 # compute splines and superimpose on data for training set. Show on screen or save to file depending on show_plots value.
-                # plot_data_with_spline('Training Data', band, cov_file_tr, resp_file_tr, dummy_cov_file_path,
-                #                      model_dir, roi, show_plots, working_dir, dirdata)
+                plot_data_with_spline('Training Data', band, cov_file_tr, resp_file_tr, dummy_cov_file_path,
+                                     model_dir, roi, show_plots, working_dir)
 
             Z_time2[band] = apply_normative_model_time2(struct_var, show_plots, show_nsubject_plots, spline_order, spline_knots,
                                 working_dir,rsd_v2, dirdata, dirpredict, band, split)
