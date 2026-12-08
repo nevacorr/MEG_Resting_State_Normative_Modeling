@@ -3,10 +3,8 @@ from sklearn.metrics import explained_variance_score, mean_squared_error
 import numpy as np
 import pandas as pd
 import os
-import shutil
-from helper_functions_MEG import recreate_folder, create_dummy_design_matrix, create_design_matrix, plot_data_with_spline
+from helper_functions_MEG import create_design_matrix
 from pcn_estimate_myedit_loo import estimate
-# from pcntoolkit.normative import estimate
 
 """
 Perform leave-one-out cross validation on the normative training set
@@ -17,7 +15,7 @@ def evaluate_normative_model_loo(rs_covariates, rs_features, band, roi_ids, data
     loo = LeaveOneOut()
 
     blr_metrics = pd.DataFrame(
-        columns=['ROI', 'EV', 'RMSE', 'Rho', 'z_mean', 'z_std']
+        columns=['ROI', 'EV', 'RMSE', 'Rho', 'SMSE', 'MSLL', 'z_mean', 'z_std']
     )
 
     for roi in roi_ids:
@@ -27,6 +25,9 @@ def evaluate_normative_model_loo(rs_covariates, rs_features, band, roi_ids, data
         y_true_all = []
         yhat_all = []
         z_all = []
+        s2_all = []
+        null_mean_all = []
+        null_var_all = []
 
         # Leave-one-out loop
         for fold, (train_idx, val_idx) in enumerate(loo.split(rs_covariates), start=1):
@@ -82,11 +83,20 @@ def evaluate_normative_model_loo(rs_covariates, rs_features, band, roi_ids, data
             y_true_all.append(float(y_val.iloc[0, 0]))
             yhat_all.append(float(np.asarray(yhat_te).ravel()[0]))
             z_all.append(float(np.asarray(Z_te).ravel()[0]))
+            s2_all.append(float(np.asarray(s2_te).ravel()[0]))
+
+            # Null/reference Gaussian for this fold, estimated from training responses
+            y_train_values = y_train.iloc[:, 0].to_numpy(dtype=float)
+            null_mean_all.append(np.mean(y_train_values))
+            null_var_all.append(np.var(y_train_values, ddof=0))
 
         # Combine all LOO predictions
-        y_true_all = np.asarray(y_true_all)
-        yhat_all = np.asarray(yhat_all)
-        z_all = np.asarray(z_all)
+        y_true_all = np.asarray(y_true_all, dtype=float)
+        yhat_all = np.asarray(yhat_all, dtype=float)
+        z_all = np.asarray(z_all, dtype=float)
+        s2_all = np.asarray(s2_all, dtype=float)
+        null_mean_all = np.asarray(null_mean_all, dtype=float)
+        null_var_all = np.asarray(null_var_all, dtype=float)
 
         # Calculate performance across ALL held-out sujects
         EV = explained_variance_score(y_true_all, yhat_all)
@@ -99,10 +109,25 @@ def evaluate_normative_model_loo(rs_covariates, rs_features, band, roi_ids, data
         else:
             Rho = np.nan
 
+        # SMSE: pooled held-out MSE divided by pooled held-out response variance
+        errors = np.asarray(y_true_all, dtype=np.float64) - np.asarray(yhat_all, dtype=np.float64)
+        heldout_var = float(np.var(y_true_all))
+        if heldout_var > 0:
+            SMSE = float(np.mean(errors**2) / heldout_var)
+        else:
+            SMSE = np.nan
+
+        # MSLL: model Gaussian log loss minus the fold-specific null Gaussian log loss.
+        # The 0.5 * log(2*pi) terms cancel in this difference.
+        if (np.all(np.isfinite(s2_all)) and np.all(s2_all > 0) and np.all(np.isfinite(null_var_all)) and np.all(null_var_all > 0)):
+            MSLL = 0.5 * np.mean(np.log(s2_all) + errors**2 / s2_all - np.log(null_var_all) - (y_true_all - null_mean_all)**2 / null_var_all)
+        else:
+            MSLL = np.nan
+
         z_mean = np.mean(z_all)
         z_std = np.std(z_all)
 
-        blr_metrics.loc[len(blr_metrics)] = [roi, EV, RMSE, Rho, z_mean, z_std]
+        blr_metrics.loc[len(blr_metrics)] = [roi, EV, RMSE, Rho, SMSE, MSLL, z_mean, z_std]
         # blr_metrics.to_csv(f'/home/toddr/neva/PycharmProjects/MEG Resting State Normative Modeling/Performance_LOO_{band}.csv')
 
     return blr_metrics
